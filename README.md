@@ -1,5 +1,9 @@
 # Agent context audit
 
+[![Listed on AgentSkill.sh](https://img.shields.io/badge/AgentSkill.sh-listed-blue)](https://agentskill.sh/@m1ngshum/agent-context-audit)
+[![Latest GitHub release](https://img.shields.io/github/v/release/m1ngshum/agent-context-audit)](https://github.com/m1ngshum/agent-context-audit/releases/latest)
+[![Skill checks on main](https://github.com/m1ngshum/agent-context-audit/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/m1ngshum/agent-context-audit/actions/workflows/validate.yml?query=branch%3Amain)
+
 An [Agent Skills](https://agentskills.io/specification) package for deciding which repository instructions to keep, turn into checks, or remove. A static audit traces each claim to its source and verifies that a proposed check catches the intended failure. A controlled experiment measures how full, domain-only, and minimal instructions affect one or two real tasks.
 
 ## Install

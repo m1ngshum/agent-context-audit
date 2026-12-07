@@ -250,6 +250,18 @@ class AuditTest(unittest.TestCase):
                                   "--maximum", 10, "--delta", 0.2, "--floor", 0)
                 self.assertEqual(result["task"]["decision"], decision)
 
+    def test_unreportable_decimal_cannot_change_the_decision(self):
+        runs = self.cli("schedule", 25, "task")
+        plan = self.save("plan.json", runs)
+        grades = self.save("grades.json", [
+            dict(id=r["id"], status="scored", score=4.1 if r["condition"] == "C" else 4.85)
+            for r in runs
+        ])
+        args = ("scores", plan, grades, "--maximum", 10, "--floor", 0, "--delta")
+        self.cli(*args, "0.750000000000000001", error="precision")
+        grades.write_text(grades.read_text().replace("4.85", "4.84999999999999999"))
+        self.cli(*args, "0.75", error="precision")
+
     def test_median_pruning_and_invalid_data(self):
         plan = self.cli("schedule", 777, "task")
         planfile = self.save("plan.json", plan)

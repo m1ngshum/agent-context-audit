@@ -7,6 +7,7 @@ import math
 import random
 import re
 import subprocess
+from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
 from statistics import median
@@ -17,13 +18,21 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def read_json(path):
+def score_float(token):
+    value = float(token)
+    require(math.isfinite(value) and Decimal(token) == Decimal(str(value)),
+            "score precision exceeds the numeric scorecard format")
+    return value
+
+
+def read_json(path, *, parse_float=float):
     def unique_keys(pairs):
         result = dict(pairs)
         require(len(result) == len(pairs), f"duplicate JSON key in {path}")
         return result
 
-    return json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
+    return json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=unique_keys,
+                      parse_float=parse_float)
 
 
 def digest(data):
@@ -249,7 +258,7 @@ def main():
     p.add_argument("plan")
     p.add_argument("grades")
     for key in ("maximum", "delta", "floor"):
-        p.add_argument("--" + key, type=float, required=True)
+        p.add_argument("--" + key, required=True)
     args = parser.parse_args()
     try:
         if args.command == "inventory":
@@ -264,8 +273,9 @@ def main():
         elif args.command == "schedule":
             result = schedule(args.seed, args.tasks)
         else:
-            result = scores(read_json(args.plan), read_json(args.grades),
-                            args.maximum, args.delta, args.floor)
+            bounds = [score_float(x) for x in (args.maximum, args.delta, args.floor)]
+            result = scores(read_json(args.plan), read_json(args.grades, parse_float=score_float),
+                            *bounds)
         print(json.dumps(result, indent=2, sort_keys=True, allow_nan=False))
     except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as exc:
         parser.exit(1, f"audit: {exc}\n")

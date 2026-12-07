@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agent Context Audit"
+  short_description: "Measure which agent instructions earn their context"
+  default_prompt: "Use $agent-context-audit to audit this repository's agent-facing guidance and measure which text improves task outcomes."

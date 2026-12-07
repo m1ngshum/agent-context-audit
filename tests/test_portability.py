@@ -1,3 +1,4 @@
+import os
 import re
 import shutil
 import subprocess
@@ -27,6 +28,10 @@ class PortableInstallTest(unittest.TestCase):
                         resource = (doc.parent / target).resolve()
                         self.assertIn(installed.resolve(), resource.parents)
                         self.assertTrue(resource.exists(), f"{doc.name} links to {target}")
+            env = os.environ.copy()
+            env.pop("PYTHONDONTWRITEBYTECODE", None)
+            env.pop("PYTHONPYCACHEPREFIX", None)
             for helper in ("discover.py", "audit.py"):
                 subprocess.run([sys.executable, str(installed / "scripts" / helper), "--help"],
-                               cwd=project, check=True, stdout=subprocess.DEVNULL)
+                               cwd=project, env=env, check=True, stdout=subprocess.DEVNULL)
+            self.assertEqual(list(installed.rglob("__pycache__")), [])

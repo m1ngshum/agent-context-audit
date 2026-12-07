@@ -15,7 +15,7 @@ python3 "$skill/scripts/audit.py" schedule "$seed" task-one task-two > freeze/pl
 python3 "$skill/scripts/audit.py" seal freeze > registration.json
 ```
 
-Omit `task-two` for a one-task study. Continue only after the complete registration command succeeds. Archive the registration digest with a timestamp or immutable revision before the first scored run. Recompute `seal freeze` and compare the entire JSON with the registered copy before unblinding. This detects changed, removed and added inputs. The seed and opaque IDs reproduce the recorded plan on the registered Python runtime. The JSON plan itself is the authority for run order. Pilot only on disposable inputs before registration, exclude pilots, and never use scored runs to tune the frozen rubric.
+Omit `task-two` for a one-task study. Continue only after the complete registration command succeeds. Archive the registration digest with a timestamp or immutable revision before the first scored run. Recompute `seal freeze` and compare the entire JSON with the registered copy before unblinding. The seal covers relative file names, contents and file execute bits. Use the registered helper revision to reproduce an earlier receipt. The seed and opaque IDs reproduce the recorded plan on the registered Python runtime. The JSON plan itself is the authority for run order. Pilot only on disposable inputs before registration, exclude pilots, and never use scored runs to tune the frozen rubric.
 
 ## Deliver the treatments
 

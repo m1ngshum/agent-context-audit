@@ -7,6 +7,7 @@ import math
 import random
 import re
 import subprocess
+from fractions import Fraction
 from pathlib import Path
 from statistics import median
 
@@ -17,7 +18,12 @@ def require(condition, message):
 
 
 def read_json(path):
-    return json.loads(Path(path).read_text(encoding="utf-8"))
+    def unique_keys(pairs):
+        result = dict(pairs)
+        require(len(result) == len(pairs), f"duplicate JSON key in {path}")
+        return result
+
+    return json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
 
 
 def digest(data):
@@ -101,6 +107,7 @@ def seal(directory):
     root = Path(directory)
     require(root.is_dir() and not root.is_symlink(), "expected a regular input directory")
     manifest = {}
+    execute_bits = {}
     directories = [root]
     while directories:
         for item in directories.pop().iterdir():
@@ -111,9 +118,13 @@ def seal(directory):
             else:
                 require(item.is_file(), f"expected regular file: {name}")
                 manifest[name] = digest(item.read_bytes())
+                bits = item.stat().st_mode & 0o111
+                if bits:
+                    execute_bits[name] = bits
     require(manifest, "empty freeze directory")
-    data = json.dumps(manifest, sort_keys=True, ensure_ascii=True, separators=(",", ":")).encode()
-    return dict(sha256=digest(data), files=manifest)
+    inputs = dict(files=manifest, execute_bits=execute_bits)
+    data = json.dumps(inputs, sort_keys=True, ensure_ascii=True, separators=(",", ":")).encode()
+    return dict(sha256=digest(data), **inputs)
 
 
 def schedule(seed, tasks):
@@ -207,8 +218,11 @@ def scores(plan, grades, maximum, delta, floor):
             decision = "inconclusive-floor"
         else:
             decision = "C"
+            # Compare decimal scores at the registered margin without float subtraction.
+            exact = {c: Fraction(str(value)) for c, value in medians.items()}
+            margin = Fraction(str(delta))
             for candidate in "BA":
-                if medians[candidate] - medians[decision] >= delta:
+                if exact[candidate] - exact[decision] >= margin:
                     decision = candidate
             if medians[decision] <= floor:
                 decision = "inconclusive-floor"

@@ -119,6 +119,34 @@ class AuditTest(unittest.TestCase):
         (freeze / "external").symlink_to(self.product)
         self.cli("seal", freeze, error="symlink")
 
+    @unittest.skipUnless(os.name == "posix", "requires POSIX execute permissions")
+    def test_registration_detects_probe_permission_changes(self):
+        freeze = self.root / "freeze"
+        freeze.mkdir()
+        probe = freeze / "probe"
+        probe.write_text("synthetic probe")
+        probe.chmod(0o755)
+        registered = self.cli("seal", freeze)
+        probe.chmod(0o644)
+        resealed = self.cli("seal", freeze)
+        self.assertEqual(registered["files"], resealed["files"])
+        self.assertNotEqual(registered["sha256"], resealed["sha256"])
+        probe.chmod(0o755)
+        self.assertEqual(registered, self.cli("seal", freeze))
+
+    def test_rejects_ambiguous_trace_and_grade_json(self):
+        runs = self.cli("schedule", 5, "task")
+        plan = self.save("plan.json", runs)
+        traces = self.save("traces.json", {r["id"]: [] for r in runs})
+        first_id = json.dumps(runs[0]["id"])
+        traces.write_text("{" + first_id + ": []," + traces.read_text()[1:])
+        self.cli("exposures", self.repo, self.paths, self.a, self.b, self.c,
+                 plan, traces, error="duplicate JSON key")
+        grades = self.save("grades.json", [dict(id=r["id"], status="scored", score=2) for r in runs])
+        grades.write_text(grades.read_text().replace('"score": 2', '"score": 2, "score": 5', 1))
+        self.cli("scores", plan, grades, "--maximum", 10, "--delta", 2, "--floor", 0,
+                 error="duplicate JSON key")
+
     def test_registration_rejects_unreadable_subdirectory(self):
         freeze = self.root / "freeze"
         probes = freeze / "probes"
@@ -210,6 +238,17 @@ class AuditTest(unittest.TestCase):
         self.assertEqual(self.cli(*score_args)[task]["decision"], "inconclusive-invalid")
         self.save("grades.json", grades[:-1])
         self.cli(*score_args, error="run IDs")
+
+    def test_fractional_median_margin(self):
+        plan = self.cli("schedule", 71, "task")
+        planfile = self.save("plan.json", plan)
+        for longer, decision in [(8.1, "B"), (8.099999999999998, "C")]:
+            with self.subTest(longer=longer):
+                grades = [dict(id=r["id"], status="scored",
+                               score=7.9 if r["condition"] == "C" else longer) for r in plan]
+                result = self.cli("scores", planfile, self.save("grades.json", grades),
+                                  "--maximum", 10, "--delta", 0.2, "--floor", 0)
+                self.assertEqual(result["task"]["decision"], decision)
 
     def test_median_pruning_and_invalid_data(self):
         plan = self.cli("schedule", 777, "task")

@@ -2,6 +2,7 @@
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -129,6 +130,35 @@ class AuditTest(unittest.TestCase):
         if os.access(probes, os.R_OK):
             self.skipTest("current user can read mode-000 directories")
         self.cli("seal", freeze, error="probes")
+
+    @unittest.skipUnless(shutil.which("sh") and shutil.which("python3"), "requires the documented shell")
+    def test_registration_recipe_requires_successful_preflight(self):
+        skill = SCRIPT.parents[1]
+        protocol = (skill / "references/experiment.md").read_text(encoding="utf-8")
+        recipe = next(block.split("```", 1)[0] for block in protocol.split("```sh\n")[1:]
+                      if block.startswith('python3 "$skill/scripts/audit.py" conditions'))
+        freeze = self.root / "freeze"
+        freeze.mkdir()
+        shutil.copyfile(self.paths, freeze / "paths.json")
+        env = dict(self.env, skill=str(skill), repo=str(self.repo), a=self.a, b=self.b, c=self.c,
+                   seed="137")
+        self.product.write_text("changed protected content")
+        bad = self.commit("change protected path")
+
+        def register(**overrides):
+            return subprocess.run(["sh", "-c", recipe], cwd=self.root, env={**env, **overrides},
+                                  capture_output=True, text=True)
+
+        receipt = self.root / "registration.json"
+        for overrides, diagnostic in [({"c": bad}, "usage.md"), ({"seed": "bad"}, "seed")]:
+            result = register(**overrides)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(diagnostic, result.stderr)
+            self.assertFalse(receipt.exists())
+        result = register()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(set(json.loads(receipt.read_text())["files"]),
+                         {"paths.json", "trees.json", "plan.json"})
 
     def test_disposable_registered_trial(self):
         runs = self.cli("schedule", 137, "consumer", "contributor")

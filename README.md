@@ -10,13 +10,13 @@ An [Agent Skills](https://agentskills.io/specification) package for deciding whi
 
 ### Project install
 
-From the project where you want to use the skill, run the [Vercel skills CLI](https://github.com/vercel-labs/skills/tree/v1.10.1). The pinned CLI requires Node.js 22.20 or newer. While the source repository is private, the installing account needs read access. Use your existing Git or GitHub CLI credentials.
+From the project where you want to use the skill, run the [Vercel skills CLI](https://github.com/vercel-labs/skills/tree/v1.10.1). The pinned CLI requires Node.js 22.20 or newer.
 
 ```sh
 DISABLE_TELEMETRY=1 npx --yes skills@1.10.1 add m1ngshum/agent-context-audit --skill agent-context-audit --agent codex claude-code cursor github-copilot opencode --copy -y
 ```
 
-The command disables the CLI’s telemetry and its requests to the skills.sh security-audit service. For a public repository, omit `DISABLE_TELEMETRY=1` if you want the CLI to request and display available audit results. [Installer privacy settings](https://github.com/vercel-labs/skills/blob/v1.10.1/docs/troubleshooting.md#telemetry).
+The command disables the CLI’s telemetry and its requests to the skills.sh security-audit service. Omit `DISABLE_TELEMETRY=1` if you want the CLI to request and display available audit results. [Installer privacy settings](https://github.com/vercel-labs/skills/blob/v1.10.1/docs/troubleshooting.md#telemetry).
 
 List only the agents you use after `--agent`. The CLI installs the complete skill directory. In a project, Codex, Cursor, GitHub Copilot and OpenCode use `.agents/skills/agent-context-audit/`. Claude Code uses `.claude/skills/agent-context-audit/`. Add `--global` to install for your user instead. To inspect the available skills before installing, replace the arguments after the repository name with `--list`. [CLI installation options](https://github.com/vercel-labs/skills/blob/v1.10.1/docs/commands.md) · [agent directories](https://github.com/vercel-labs/skills/blob/v1.10.1/docs/agents.md).
 
@@ -48,6 +48,10 @@ python3 -m unittest discover -s tests -v
 ```
 
 The tests use disposable fixtures and simulated scores and run offline without model credentials.
+
+### Updating CI actions
+
+The repository allows only the exact action revisions used by the validation workflow. Before testing an action update, verify the new commit against its upstream release and add that full SHA alongside the current one in **Settings → Actions → General**. Update the workflow pin, let the required `validate` check pass, and merge the PR. After validation passes on `main`, remove the old allowlist entry if no supported workflow still uses it.
 
 ## License
 

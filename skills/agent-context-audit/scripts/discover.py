@@ -1,7 +1,12 @@
 """Propose committed audit paths. Every candidate starts protected until reviewed."""
 import argparse
 import json
+import sys
 from pathlib import PurePosixPath
+
+if __name__ == "__main__":
+    # A project-local skill must leave its installation untouched during discovery.
+    sys.dont_write_bytecode = True
 
 from audit import tree
 

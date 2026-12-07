@@ -7,6 +7,8 @@ import math
 import random
 import re
 import subprocess
+from decimal import Decimal
+from fractions import Fraction
 from pathlib import Path
 from statistics import median
 
@@ -16,8 +18,21 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def read_json(path):
-    return json.loads(Path(path).read_text(encoding="utf-8"))
+def score_float(token):
+    value = float(token)
+    require(math.isfinite(value) and Decimal(token) == Decimal(str(value)),
+            "score precision exceeds the numeric scorecard format")
+    return value
+
+
+def read_json(path, *, parse_float=float):
+    def unique_keys(pairs):
+        result = dict(pairs)
+        require(len(result) == len(pairs), f"duplicate JSON key in {path}")
+        return result
+
+    return json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=unique_keys,
+                      parse_float=parse_float)
 
 
 def digest(data):
@@ -101,6 +116,7 @@ def seal(directory):
     root = Path(directory)
     require(root.is_dir() and not root.is_symlink(), "expected a regular input directory")
     manifest = {}
+    execute_bits = {}
     directories = [root]
     while directories:
         for item in directories.pop().iterdir():
@@ -111,9 +127,13 @@ def seal(directory):
             else:
                 require(item.is_file(), f"expected regular file: {name}")
                 manifest[name] = digest(item.read_bytes())
+                bits = item.stat().st_mode & 0o111
+                if bits:
+                    execute_bits[name] = bits
     require(manifest, "empty freeze directory")
-    data = json.dumps(manifest, sort_keys=True, ensure_ascii=True, separators=(",", ":")).encode()
-    return dict(sha256=digest(data), files=manifest)
+    inputs = dict(files=manifest, execute_bits=execute_bits)
+    data = json.dumps(inputs, sort_keys=True, ensure_ascii=True, separators=(",", ":")).encode()
+    return dict(sha256=digest(data), **inputs)
 
 
 def schedule(seed, tasks):
@@ -207,8 +227,11 @@ def scores(plan, grades, maximum, delta, floor):
             decision = "inconclusive-floor"
         else:
             decision = "C"
+            # Compare decimal scores at the registered margin without float subtraction.
+            exact = {c: Fraction(str(value)) for c, value in medians.items()}
+            margin = Fraction(str(delta))
             for candidate in "BA":
-                if medians[candidate] - medians[decision] >= delta:
+                if exact[candidate] - exact[decision] >= margin:
                     decision = candidate
             if medians[decision] <= floor:
                 decision = "inconclusive-floor"
@@ -235,7 +258,7 @@ def main():
     p.add_argument("plan")
     p.add_argument("grades")
     for key in ("maximum", "delta", "floor"):
-        p.add_argument("--" + key, type=float, required=True)
+        p.add_argument("--" + key, required=True)
     args = parser.parse_args()
     try:
         if args.command == "inventory":
@@ -250,8 +273,9 @@ def main():
         elif args.command == "schedule":
             result = schedule(args.seed, args.tasks)
         else:
-            result = scores(read_json(args.plan), read_json(args.grades),
-                            args.maximum, args.delta, args.floor)
+            bounds = [score_float(x) for x in (args.maximum, args.delta, args.floor)]
+            result = scores(read_json(args.plan), read_json(args.grades, parse_float=score_float),
+                            *bounds)
         print(json.dumps(result, indent=2, sort_keys=True, allow_nan=False))
     except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as exc:
         parser.exit(1, f"audit: {exc}\n")

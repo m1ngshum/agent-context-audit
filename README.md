@@ -12,6 +12,8 @@ From the project where you want to use the skill, run the [Vercel skills CLI](ht
 DISABLE_TELEMETRY=1 npx --yes skills@1.10.1 add m1ngshum/agent-context-audit --skill agent-context-audit --agent codex claude-code cursor github-copilot opencode --copy -y
 ```
 
+The command disables the CLI’s telemetry and its requests to the skills.sh security-audit service. For a public repository, omit `DISABLE_TELEMETRY=1` if you want the CLI to request and display available audit results. [Installer privacy settings](https://github.com/vercel-labs/skills/blob/v1.10.1/docs/troubleshooting.md#telemetry).
+
 List only the agents you use after `--agent`. The CLI installs the complete skill directory. In a project, Codex, Cursor, GitHub Copilot and OpenCode use `.agents/skills/agent-context-audit/`. Claude Code uses `.claude/skills/agent-context-audit/`. Add `--global` to install for your user instead. To inspect the available skills before installing, replace the arguments after the repository name with `--list`. [CLI installation options](https://github.com/vercel-labs/skills/blob/v1.10.1/docs/commands.md) · [agent directories](https://github.com/vercel-labs/skills/blob/v1.10.1/docs/agents.md).
 
 ### Manual install

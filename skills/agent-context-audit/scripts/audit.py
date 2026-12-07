@@ -49,7 +49,7 @@ def tree(repo, revision):
         if record:
             metadata, name = record.split(b"\t", 1)
             mode, _, oid = metadata.decode("ascii").split()
-            entries[name.decode("utf-8")] = (mode, oid)
+            entries[name.decode("utf-8", errors="surrogateescape")] = (mode, oid)
     return entries
 
 
@@ -101,12 +101,16 @@ def seal(directory):
     root = Path(directory)
     require(root.is_dir() and not root.is_symlink(), "expected a regular input directory")
     manifest = {}
-    for item in sorted(root.rglob("*")):
-        name = relative(item.relative_to(root).as_posix())
-        require(not item.is_symlink(), f"symlink in freeze inputs: {name}")
-        if not item.is_dir():
-            require(item.is_file(), f"expected regular file: {name}")
-            manifest[name] = digest(item.read_bytes())
+    directories = [root]
+    while directories:
+        for item in directories.pop().iterdir():
+            name = relative(item.relative_to(root).as_posix())
+            require(not item.is_symlink(), f"symlink in freeze inputs: {name}")
+            if item.is_dir():
+                directories.append(item)
+            else:
+                require(item.is_file(), f"expected regular file: {name}")
+                manifest[name] = digest(item.read_bytes())
     require(manifest, "empty freeze directory")
     data = json.dumps(manifest, sort_keys=True, ensure_ascii=True, separators=(",", ":")).encode()
     return dict(sha256=digest(data), files=manifest)

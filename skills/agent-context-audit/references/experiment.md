@@ -10,12 +10,12 @@ The controller holds the private assignment key and evidence. Builders solve tas
 4. Continue in the private evidence directory from the inventory. Set `a`, `b` and `c` to the full treatment commit IDs and `seed` to the private integer chosen for this study. Place only reviewed, study-specific files under `freeze/`. Include the rubric, stress tests, judge instructions, scoring policy, task prompts, reviewed treatment manifest, revision receipts, runner/probe versions or digests, seed and schedule. Keep this directory outside builder and judge access.
 
 ```sh
-python3 "$skill/scripts/audit.py" conditions "$repo" freeze/paths.json "$a" "$b" "$c" > freeze/trees.json
-python3 "$skill/scripts/audit.py" schedule "$seed" task-one task-two > freeze/plan.json
+python3 "$skill/scripts/audit.py" conditions "$repo" freeze/paths.json "$a" "$b" "$c" > freeze/trees.json &&
+python3 "$skill/scripts/audit.py" schedule "$seed" task-one task-two > freeze/plan.json &&
 python3 "$skill/scripts/audit.py" seal freeze > registration.json
 ```
 
-Omit `task-two` for a one-task study. Archive the registration digest with a timestamp or immutable revision before the first scored run. Recompute `seal freeze` and compare the entire JSON with the registered copy before unblinding. This detects changed, removed and added inputs. The seed and opaque IDs reproduce the recorded plan on the registered Python runtime. The JSON plan itself is the authority for run order. Pilot only on disposable inputs before registration, exclude pilots, and never use scored runs to tune the frozen rubric.
+Omit `task-two` for a one-task study. Continue only after the complete registration command succeeds. Archive the registration digest with a timestamp or immutable revision before the first scored run. Recompute `seal freeze` and compare the entire JSON with the registered copy before unblinding. This detects changed, removed and added inputs. The seed and opaque IDs reproduce the recorded plan on the registered Python runtime. The JSON plan itself is the authority for run order. Pilot only on disposable inputs before registration, exclude pilots, and never use scored runs to tune the frozen rubric.
 
 ## Deliver the treatments
 

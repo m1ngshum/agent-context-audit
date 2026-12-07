@@ -1,21 +1,27 @@
 # Agent context audit
 
-A reusable Codex skill for deciding which repository instructions to keep, which to enforce in code, and which to remove. It combines a source inventory and mutation checks with a blinded comparison of full, domain-only, and minimal instructions.
+A Codex skill for deciding which repository instructions to keep, turn into checks, or remove. A static audit traces each claim to its source and verifies that a proposed check catches the intended failure. A controlled experiment measures how full, domain-only, and minimal instructions affect one or two real tasks.
 
 ## Install
 
-Clone this private repository with an account that has read access. From the clone, install the skill for your user:
+From a macOS or Linux shell, clone the repository and link the skill into your [Codex user skills directory](https://developers.openai.com/codex/skills/).
 
 ```sh
-mkdir -p ~/.agents/skills
-ln -s "$(pwd)/skills/agent-context-audit" ~/.agents/skills/agent-context-audit
+git clone https://github.com/m1ngshum/agent-context-audit.git
+cd agent-context-audit
+mkdir -p "$HOME/.agents/skills"
+ln -s "$PWD/skills/agent-context-audit" "$HOME/.agents/skills/"
 ```
 
-Invoke `$agent-context-audit` in a fresh Codex chat in the repository you want to audit. For example:
+Keep the clone in place while using the link. The offline helpers require Python 3 and a Git installation that accepts `git --no-lazy-fetch --version`. They use the Python standard library.
 
-> Use $agent-context-audit to audit this repository's agent instructions. Inventory claims, move enforceable rules into the existing checks, and run a blinded ablation before pruning the rest.
+## Use
 
-The [skill](skills/agent-context-audit/SKILL.md) describes the workflow and its executable helpers. Select an authorized model runner and an independent judge when performing a live study. The repository tests use synthetic fixtures and require no model credentials.
+Start a fresh Codex chat in the repository you want to audit. For a first pass, try this request.
+
+> Use $agent-context-audit to inventory our agent instructions. Show each claim's source lines, which rules already have checks, and which decisions still depend on judgment. Leave the repository unchanged.
+
+For a measured pruning decision, follow the [experiment protocol](skills/agent-context-audit/references/experiment.md). Budget nine fresh builder sessions per task, plus independent judging and behavioral checks. You supply the runner, isolation, judge and task-specific checks. Keep target repositories, transcripts and judge mappings in a separate private workspace.
 
 ## Verify
 
@@ -23,4 +29,8 @@ The [skill](skills/agent-context-audit/SKILL.md) describes the workflow and its 
 python3 -m unittest discover -s tests -v
 ```
 
-Keep target repositories, transcripts, judge mappings and other study evidence in a separate private workspace. This repository distributes the skill and its synthetic regression tests.
+The tests use disposable fixtures and simulated scores and run offline without model credentials.
+
+## License
+
+The skill, documentation, scripts and tests are distributed under the [MIT License](LICENSE).

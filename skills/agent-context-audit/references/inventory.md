@@ -2,10 +2,12 @@
 
 ## Establish the boundary
 
-Generate a conservative starter manifest from a full Git commit ID. Review the roles before using it for treatments.
+Run the examples from a fresh private evidence directory outside the audited repository. Set `skill` to the installed skill directory and `repo` to the absolute path of the target Git repository. Use the requested baseline revision. The example below pins its current commit.
 
 ```sh
-python3 "$skill/scripts/discover.py" "$repo" "$base" > paths.json
+base=$(git -C "$repo" rev-parse HEAD)
+mkdir freeze
+python3 "$skill/scripts/discover.py" "$repo" "$base" > freeze/paths.json
 ```
 
 Discovery marks every candidate protected, including fixtures and skill assets. Add custom loader paths and opt in only reviewed committed text for treatment. Record independently checked overlays outside the committed path manifest.
@@ -14,10 +16,10 @@ Record repository identity, full base commit, runtime and instruction precedence
 
 Reconcile the file list with loader configuration, links, tracked dotfiles and the user's project boundaries. Record exclusions and unreadable/generated sources. A filename glob alone cannot establish coverage. List file role, discovery route, scope, independent consumers and whether it is injected, advertised or on demand. Separate public product guides and invoked product skills from contributor-only advice. Keep fixtures, licenses, historical evidence, user-visible copy, executable templates, operational procedures and mixed-purpose material protected unless independent consumer impact has been assessed and a change is specifically in scope.
 
-Save `paths.json` as a JSON array such as `[{"path":"AGENTS.md","role":"eligible"},{"path":"docs/usage.md","role":"protected"}]`. Use exact repository-relative paths. Eligibility means text that may vary between experimental conditions. For mixed files, protect the whole file or design a separately verified span-level treatment. The helper supports whole-file masks. It reads committed blobs, records symlink target bytes without dereferencing them, and accepts eligible ordinary UTF-8 files only.
+Edit `freeze/paths.json` as a JSON array such as `[{"path":"AGENTS.md","role":"eligible"},{"path":"docs/usage.md","role":"protected"}]`. Use exact repository-relative paths. Eligibility means text that may vary between experimental conditions. For mixed files, protect the whole file or design a separately verified span-level treatment. The helper supports whole-file masks. It reads committed blobs, records symlink target bytes without dereferencing them, and accepts eligible ordinary UTF-8 files only.
 
 ```sh
-python3 "$skill/scripts/audit.py" inventory "$repo" paths.json "$base" > inventory.json
+python3 "$skill/scripts/audit.py" inventory "$repo" freeze/paths.json "$base" > inventory.json
 ```
 
 Inventory dirty sources separately. Use scoped `git status --porcelain=v1 -z --untracked-files=all` and compare HEAD, index and working copy for relevant paths, including staged deletion, rename and untracked local rule files. Record layer, exact bytes, digest and line references per distinct version. For symlinks record the link itself. Avoid following external paths. Preserve every user edit in place. Build candidates and experiments from a distinct clean checkout at a named commit. A user-requested overlay experiment needs its own reviewed, frozen input revision.

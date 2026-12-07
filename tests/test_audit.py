@@ -39,8 +39,8 @@ class AuditTest(unittest.TestCase):
         self.doc.unlink()
         self.c = self.commit("minimal")
 
-    def git(self, *args):
-        return subprocess.check_output(["git", "-C", str(self.repo), *args], env=self.env)
+    def git(self, *args, data=None):
+        return subprocess.check_output(["git", "-C", str(self.repo), *args], env=self.env, input=data)
 
     def commit(self, message):
         self.git("add", "-A")
@@ -73,6 +73,19 @@ class AuditTest(unittest.TestCase):
         bad = self.commit("alter protected file")
         self.cli("conditions", self.repo, self.paths, self.a, self.b, bad, error="usage.md")
 
+    def test_non_utf8_filename_preserved_in_condition_comparison(self):
+        def revision(base, blob):
+            entries = self.git("ls-tree", "-z", base)
+            oid = self.git("hash-object", "-w", "--stdin", data=blob).strip()
+            entry = b"100644 blob " + oid + b"\tasset-\xff.bin\0"
+            tree = self.git("mktree", "-z", data=entries + entry).decode().strip()
+            return self.git("commit-tree", tree, "-m", "fixture").decode().strip()
+
+        full, domain, minimal = [revision(base, b"original") for base in (self.a, self.b, self.c)]
+        self.cli("conditions", self.repo, self.paths, full, domain, minimal)
+        changed = revision(self.c, b"changed")
+        self.cli("conditions", self.repo, self.paths, full, domain, changed, error="asset-")
+
     def test_condition_rejects_mode_new_path_and_symlink(self):
         self.doc.write_bytes(b"regular file")
         self.doc.chmod(0o755)
@@ -104,6 +117,18 @@ class AuditTest(unittest.TestCase):
         self.assertNotEqual(old["sha256"], self.cli("seal", freeze)["sha256"])
         (freeze / "external").symlink_to(self.product)
         self.cli("seal", freeze, error="symlink")
+
+    def test_registration_rejects_unreadable_subdirectory(self):
+        freeze = self.root / "freeze"
+        probes = freeze / "probes"
+        probes.mkdir(parents=True)
+        (freeze / "rubric.txt").write_text("visible")
+        (probes / "critical.txt").write_text("must be sealed")
+        probes.chmod(0)
+        self.addCleanup(probes.chmod, 0o700)
+        if os.access(probes, os.R_OK):
+            self.skipTest("current user can read mode-000 directories")
+        self.cli("seal", freeze, error="probes")
 
     def test_disposable_registered_trial(self):
         runs = self.cli("schedule", 137, "consumer", "contributor")
